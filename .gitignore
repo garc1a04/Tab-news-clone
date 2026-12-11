@@ -1,0 +1,12 @@
+/node_modules
+/.next
+/out
+.DS_Store
+*.log
+next-env.d.ts
+*.tsbuildinfo
+
+#Agents
+.agents
+AGENTS*.*md
+GEMINI*.*md
