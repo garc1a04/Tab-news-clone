@@ -1,0 +1,4 @@
+{
+  "*.{js,jsx,ts,tsx,mjs}": ["eslint --max-warnings=0", "prettier --check"],
+  "*.{css,md,json}": ["prettier --check"]
+}
