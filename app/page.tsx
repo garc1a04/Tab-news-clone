@@ -55,7 +55,9 @@ export default function HomePage() {
         </h1>
 
         <section className="stats-card" aria-label="Estatísticas do TabNews">
-          <p className="stats-label">Total de conteúdos publicados no TabNews</p>
+          <p className="stats-label">
+            Total de conteúdos publicados no TabNews
+          </p>
           <Suspense
             fallback={
               <p className="stats-value" aria-busy="true">
