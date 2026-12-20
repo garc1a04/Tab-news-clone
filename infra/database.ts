@@ -2,22 +2,45 @@ import { Pool, type QueryResult, type QueryResultRow } from "pg";
 
 let pool: Pool | null = null;
 
+function shouldUseSsl(connectionString: string): boolean {
+  if (process.env.POSTGRES_SSL === "false") {
+    return false;
+  }
+  if (process.env.POSTGRES_SSL === "true") {
+    return true;
+  }
+
+  try {
+    const { hostname, searchParams } = new URL(connectionString);
+    const sslMode = searchParams.get("sslmode");
+
+    if (sslMode === "disable") {
+      return false;
+    }
+    if (sslMode && sslMode !== "disable") {
+      return true;
+    }
+
+    return hostname !== "localhost" && hostname !== "127.0.0.1";
+  } catch {
+    return process.env.NODE_ENV === "production";
+  }
+}
+
 function getPool(): Pool {
   if (pool) {
     return pool;
   }
 
   const connectionString = process.env.DATABASE_URL;
+  if (!connectionString) {
+    throw new Error("A variável de ambiente DATABASE_URL não está definida.");
+  }
 
-  pool = connectionString
-    ? new Pool({ connectionString })
-    : new Pool({
-        host: process.env.POSTGRES_HOST ?? "localhost",
-        port: Number.parseInt(process.env.POSTGRES_PORT ?? "5432", 10),
-        user: process.env.POSTGRES_USER ?? "local_user",
-        database: process.env.POSTGRES_DB ?? "local_db",
-        password: process.env.POSTGRES_PASSWORD ?? "local_password",
-      });
+  pool = new Pool({
+    connectionString,
+    ssl: shouldUseSsl(connectionString) ? { rejectUnauthorized: false } : false,
+  });
 
   return pool;
 }
