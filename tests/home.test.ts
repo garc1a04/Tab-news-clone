@@ -174,4 +174,10 @@ describe("Servidor de produção", () => {
       body.dependencies.database.max_connections,
     );
   });
+
+  it("retorna 200 ao consultar /api/v1/status", async () => {
+    const response = await fetch(`${baseUrl}/api/v1/status`);
+
+    expect(response.status).toBe(200);
+  });
 });
