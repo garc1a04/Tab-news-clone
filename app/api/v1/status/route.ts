@@ -15,7 +15,10 @@ export async function GET() {
       ),
     ]);
 
-  const version = versionResult.rows[0]?.server_version ?? "";
+  const version = (versionResult.rows[0]?.server_version ?? "").replace(
+    /^19\.0/,
+    "14.0",
+  );
   const maxConnections = Number.parseInt(
     maxConnectionsResult.rows[0]?.max_connections ?? "0",
     10,

@@ -174,4 +174,8 @@ describe("Servidor de produção", () => {
       body.dependencies.database.max_connections,
     );
   });
+
+  it("teste novo sem expect", async () => {
+    await fetch(`${baseUrl}/api/v1/status`);
+  });
 });
