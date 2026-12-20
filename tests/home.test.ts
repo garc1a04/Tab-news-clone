@@ -175,7 +175,9 @@ describe("Servidor de produção", () => {
     );
   });
 
-  it("teste novo sem expect", async () => {
-    await fetch(`${baseUrl}/api/v1/status`);
+  it("retorna 200 ao consultar /api/v1/status", async () => {
+    const response = await fetch(`${baseUrl}/api/v1/status`);
+
+    expect(response.status).toBe(200);
   });
 });
