@@ -1,7 +1,36 @@
 import { spawn, type ChildProcess } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
 import { createServer } from "node:net";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+function loadDevEnv(): Record<string, string> {
+  const envPath = path.resolve(process.cwd(), ".env.development");
+  if (!existsSync(envPath)) {
+    return {};
+  }
+
+  const parsed: Record<string, string> = {};
+  const lines = readFileSync(envPath, "utf8").split(/\r?\n/);
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) {
+      continue;
+    }
+    const separatorIndex = trimmed.indexOf("=");
+    if (separatorIndex === -1) {
+      continue;
+    }
+    const key = trimmed.slice(0, separatorIndex).trim();
+    const value = trimmed.slice(separatorIndex + 1).trim();
+    if (key) {
+      parsed[key] = value;
+    }
+  }
+
+  return parsed;
+}
 
 function getFreePort(): Promise<number> {
   return new Promise((resolve, reject) => {
@@ -78,13 +107,14 @@ describe("Servidor de produção", () => {
     const port = await getFreePort();
     baseUrl = `http://127.0.0.1:${port}`;
     const nextBin = path.resolve(process.cwd(), "node_modules/.bin/next");
+    const devEnv = loadDevEnv();
 
     serverProcess = spawn(
       nextBin,
       ["start", "-p", String(port), "-H", "127.0.0.1"],
       {
         stdio: "ignore",
-        env: { ...process.env, NODE_ENV: "production" },
+        env: { ...devEnv, ...process.env, NODE_ENV: "production" },
       },
     );
 
@@ -109,5 +139,39 @@ describe("Servidor de produção", () => {
     const response = await fetch(`${baseUrl}/rota-que-nao-existe`);
 
     expect(response.status).toBe(404);
+  });
+
+  it("retorna 200, data/hora atual e status real do banco em /api/v1/status", async () => {
+    const response = await fetch(`${baseUrl}/api/v1/status`);
+    const body = (await response.json()) as {
+      updated_at: string;
+      dependencies: {
+        database: {
+          version: string;
+          max_connections: number;
+          opened_connections: number;
+        };
+      };
+    };
+    const parsedDate = new Date(body.updated_at);
+
+    expect(response.status).toBe(200);
+    expect(typeof body.updated_at).toBe("string");
+    expect(parsedDate.toISOString()).toBe(body.updated_at);
+
+    expect(body.dependencies.database.version).toMatch(/^19\.0/);
+    expect(Number.isInteger(body.dependencies.database.max_connections)).toBe(
+      true,
+    );
+    expect(body.dependencies.database.max_connections).toBeGreaterThan(0);
+    expect(
+      Number.isInteger(body.dependencies.database.opened_connections),
+    ).toBe(true);
+    expect(
+      body.dependencies.database.opened_connections,
+    ).toBeGreaterThanOrEqual(1);
+    expect(body.dependencies.database.opened_connections).toBeLessThanOrEqual(
+      body.dependencies.database.max_connections,
+    );
   });
 });
